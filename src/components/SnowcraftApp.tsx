@@ -46,6 +46,8 @@ export default function SnowcraftApp({ mode = 'standalone', hideChrome = false }
     forceUpdate(n => n + 1);
   }, []);
 
+  const refreshHud = useCallback(() => forceUpdate(n => n + 1), []);
+
   const handleStart = useCallback((difficulty: Difficulty) => {
     engineRef.current?.startGame(difficulty);
   }, []);
@@ -117,9 +119,10 @@ export default function SnowcraftApp({ mode = 'standalone', hideChrome = false }
     }
   }, []);
 
-  const handleMobileNextUnit = useCallback(() => {
+  const handleNextUnit = useCallback(() => {
     const engine = engineRef.current;
     if (engine) {
+      engine.cancelInput();
       selectNextUnit(engine.getState());
       playSelect();
       forceUpdate(n => n + 1);
@@ -175,8 +178,8 @@ export default function SnowcraftApp({ mode = 'standalone', hideChrome = false }
   return (
     <ErrorBoundary>
       <div
-        className={`relative overflow-hidden bg-sky-100 ${
-          mode === 'standalone' && !hideChrome ? 'w-screen h-screen' : 'w-full h-full'
+        className={`relative flex flex-col overflow-hidden bg-sky-100 ${
+          mode === 'standalone' && !hideChrome ? 'w-screen h-dvh' : 'w-full h-full'
         }`}
         style={{ minWidth: 320, minHeight: 240 }}
       >
@@ -184,7 +187,9 @@ export default function SnowcraftApp({ mode = 'standalone', hideChrome = false }
         <GameCanvas
           engineRef={engineRef}
           onPhaseChange={handlePhaseChange}
-          embedded={mode === 'embedded'}
+          playing={phase === 'playing'}
+          onNextUnit={handleNextUnit}
+          onHudChange={refreshHud}
         />
 
         {/* UI overlay based on phase (hidden when hideChrome is true) */}
@@ -221,18 +226,19 @@ export default function SnowcraftApp({ mode = 'standalone', hideChrome = false }
           />
         )}
 
-        {phase === 'playing' && gameState && (
-          <>
+        {/* Reserve the same space while paused so the field does not jump. */}
+        {(phase === 'playing' || phase === 'paused') && gameState && (
+          <div className={phase === 'paused' ? 'contents invisible' : 'contents'}>
             <HUD state={gameState} />
             {isMobile && (
               <MobileControls
                 inputMode={gameState.inputMode}
                 onToggleMode={handleToggleInputMode}
-                onNextUnit={handleMobileNextUnit}
+                onNextUnit={handleNextUnit}
                 onPause={handleMobilePause}
               />
             )}
-          </>
+          </div>
         )}
 
         {!hideChrome && phase === 'paused' && (

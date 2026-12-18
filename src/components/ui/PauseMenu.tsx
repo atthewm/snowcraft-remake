@@ -27,6 +27,7 @@ export default function PauseMenu({ onResume, onRestart, onQuit, onToggleMute, i
 
         <div className="flex flex-col gap-3">
           <button
+            autoFocus
             onClick={onResume}
             className="px-8 py-3 text-xl font-bold text-white rounded-lg transition-all hover:scale-105 active:scale-95"
             style={{ backgroundColor: '#2ecc71', boxShadow: '0 4px 0 #27ae60' }}
@@ -48,6 +49,7 @@ export default function PauseMenu({ onResume, onRestart, onQuit, onToggleMute, i
             </div>
             <input
               type="range"
+              aria-label="Volume"
               min="0"
               max="100"
               value={Math.round(volume * 100)}

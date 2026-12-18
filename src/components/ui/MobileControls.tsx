@@ -11,8 +11,8 @@ interface MobileControlsProps {
 
 export default function MobileControls({ inputMode, onToggleMode, onNextUnit, onPause }: MobileControlsProps) {
   return (
-    <div className="absolute bottom-0 left-0 right-0 z-30 pointer-events-none font-game md:hidden">
-      <div className="flex justify-between items-end p-3 pointer-events-auto">
+    <div className="shrink-0 font-game">
+      <div className="flex justify-between items-end p-3">
         {/* Left side: mode toggle */}
         <button
           onClick={onToggleMode}

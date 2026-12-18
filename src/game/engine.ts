@@ -7,7 +7,6 @@ import {
   updateScreenShake,
   checkWinCondition,
   getSelectedUnit,
-  selectNextUnit,
 } from './state';
 import { updateMovement, moveUnitTo } from './systems/movement';
 import { startCharge, updateCharge, releaseThrow, updateSnowballs, updateCooldowns } from './systems/combat';
@@ -24,7 +23,7 @@ import {
   playGameOver,
   playClick,
 } from './audio/soundManager';
-import { vecDist, pointInCircle, lerp } from '@/lib/utils';
+import { vecDist, pointInCircle } from '@/lib/utils';
 import { levels } from './levels/levelData';
 import { trackEvent } from '@/lib/analytics';
 
@@ -39,12 +38,17 @@ export class GameEngine {
   private mouseWorldPos: Vec2 | null = null;
   private running: boolean = false;
   private chargeParticleTimer: number = 0;
+  private wasReloading = false;
   private onPhaseChange?: (phase: string) => void;
   private groundCanvas: OffscreenCanvas | HTMLCanvasElement | null = null;
   private groundArenaW: number = 0;
   private groundArenaH: number = 0;
 
-  constructor(canvas: HTMLCanvasElement, onPhaseChange?: (phase: string) => void) {
+  constructor(
+    canvas: HTMLCanvasElement,
+    onPhaseChange?: (phase: string) => void,
+    private onHudChange?: () => void
+  ) {
     this.canvas = canvas;
     this.ctx = canvas.getContext('2d')!;
     this.state = createInitialState();
@@ -77,6 +81,7 @@ export class GameEngine {
   }
 
   setPhase(phase: GameState['phase']): void {
+    this.cancelInput();
     this.state.phase = phase;
     this.onPhaseChange?.(phase);
   }
@@ -147,7 +152,33 @@ export class GameEngine {
       this.groundArenaH !== this.state.arenaHeight;
   }
 
-  // Input handlers
+  cancelInput(): void {
+    this.input.mouseDown = this.input.mouseJustPressed = this.input.mouseJustReleased = false;
+    this.input.rightMouseDown = this.input.rightMouseJustPressed = false;
+    this.input.keys.clear();
+    this.input.keysJustPressed.clear();
+    const selected = getSelectedUnit(this.state);
+    if (selected) {
+      selected.isCharging = false;
+      selected.throwCharge = 0;
+    }
+  }
+
+  // Resolve selection at contact, before a held press can turn into a throw.
+  selectAt(x: number, y: number, touch: boolean): boolean {
+    const { camera, arenaWidth, arenaHeight, units } = this.state;
+    const point = screenToWorld(x, y, this.canvas.width, this.canvas.height, camera, arenaWidth, arenaHeight);
+    const radius = touch ? Math.max(UNIT_RADIUS + 4, 22 / camera.scale) : UNIT_RADIUS + 4;
+    const player = units
+      .filter(u => u.team === 'red' && !u.isKnockedOut && pointInCircle(point, u.pos, radius))
+      .sort((a, b) => vecDist(point, a.pos) - vecDist(point, b.pos))[0];
+    if (!player) return false;
+    this.cancelInput();
+    this.state.selectedUnitId = player.id;
+    playSelect();
+    return true;
+  }
+
   handleMouseDown(x: number, y: number, button: number): void {
     if (button === 0) {
       // On mobile (inputMode), remap touch based on mode
@@ -193,6 +224,7 @@ export class GameEngine {
 
   handleKeyUp(key: string): void {
     this.input.keys.delete(key);
+    this.input.keysJustPressed.delete(key);
     // Space bar release triggers throw release
     if (key === ' ' && this.state.phase === 'playing') {
       const selected = getSelectedUnit(this.state);
@@ -209,6 +241,8 @@ export class GameEngine {
     const rawDt = (now - this.lastTime) / 1000;
     const dt = Math.min(rawDt, MAX_DT);
     this.lastTime = now;
+
+    this.updateCamera();
 
     // Convert mouse to world coords
     this.mouseWorldPos = screenToWorld(
@@ -232,17 +266,16 @@ export class GameEngine {
     // Render
     render(this.ctx, this.state, this.canvas.width, this.canvas.height, this.mouseWorldPos, this);
 
-    // Clear one-frame input flags
-    this.input.mouseJustPressed = false;
-    this.input.mouseJustReleased = false;
-    this.input.rightMouseJustPressed = false;
-    this.input.keysJustPressed.clear();
-
     this.animFrame = requestAnimationFrame(this.loop);
   };
 
   private fixedUpdate(dt: number): void {
-    this.handlePlayingInput(dt);
+    this.handlePlayingInput();
+    // Consume each input once, even on screens that paint faster than the physics tick.
+    this.input.mouseJustPressed = false;
+    this.input.mouseJustReleased = false;
+    this.input.rightMouseJustPressed = false;
+    this.input.keysJustPressed.clear();
 
     // Update systems
     updateMovement(this.state.units, this.state.obstacles, this.state.arenaWidth, this.state.arenaHeight, dt);
@@ -282,6 +315,13 @@ export class GameEngine {
       playHit();
     }
 
+    // Update the visible status without rendering React every frame.
+    const reloading = (selected?.cooldown ?? 0) > 0;
+    if (collisions.unitHits.length || reloading !== this.wasReloading) {
+      this.wasReloading = reloading;
+      this.onHudChange?.();
+    }
+
     removeOutOfBounds(this.state);
 
     // AI
@@ -292,9 +332,6 @@ export class GameEngine {
 
     // Screen shake
     updateScreenShake(this.state, dt);
-
-    // Camera
-    this.updateCamera();
 
     // Win/lose check
     const result = checkWinCondition(this.state);
@@ -321,63 +358,15 @@ export class GameEngine {
     }
   }
 
-  private handlePlayingInput(dt: number): void {
+  private handlePlayingInput(): void {
     if (!this.mouseWorldPos) return;
     const worldPos = this.mouseWorldPos;
     const selected = getSelectedUnit(this.state);
 
-    // Tab to cycle units
-    if (this.input.keysJustPressed.has('Tab')) {
-      selectNextUnit(this.state);
-      playSelect();
-    }
-
-    // Escape to pause
-    if (this.input.keysJustPressed.has('Escape')) {
-      this.state.phase = 'paused';
-      this.onPhaseChange?.('paused');
-      return;
-    }
-
-    // Space bar to start charging
-    if (this.input.keysJustPressed.has(' ')) {
-      if (selected && !selected.isKnockedOut && selected.cooldown <= 0 && !selected.isCharging) {
-        startCharge(selected);
-      }
-    }
-
-    // Left click
-    if (this.input.mouseJustPressed) {
-      // Check if clicking on a player unit to select it
-      const clickedUnit = this.state.units.find(
-        u => u.team === 'red' && !u.isKnockedOut && pointInCircle(worldPos, u.pos, UNIT_RADIUS + 4)
-      );
-
-      if (clickedUnit) {
-        this.state.selectedUnitId = clickedUnit.id;
-        playSelect();
-        return;
-      }
-
-      // If we have a selected unit, start charging
-      if (selected && !selected.isKnockedOut && selected.cooldown <= 0) {
-        // Check if clicking on or near an enemy - start throw
-        const nearEnemy = this.state.units.some(
-          u => u.team === 'green' && !u.isKnockedOut && vecDist(worldPos, u.pos) < 200
-        );
-        if (nearEnemy || this.input.keys.has('Shift')) {
-          startCharge(selected);
-          return;
-        }
-      }
-    }
-
-    // Mouse held down - continue charging or start charge for throw
-    if (this.input.mouseDown && selected && !selected.isKnockedOut) {
-      if (!selected.isCharging && selected.cooldown <= 0) {
-        // Start charge after brief hold
-        startCharge(selected);
-      }
+    // A quick touch may begin and end before the same update.
+    const charging = this.input.mouseDown || this.input.mouseJustPressed || this.input.keysJustPressed.has(' ');
+    if (charging && selected && !selected.isCharging) {
+      startCharge(selected);
     }
 
     // Mouse released - release throw or move
@@ -402,35 +391,15 @@ export class GameEngine {
     const scaleY = this.canvas.height / this.state.arenaHeight;
     const fitScale = Math.min(scaleX, scaleY) * 0.95;
 
-    // If arena fits in view, center it
-    if (fitScale >= 0.8) {
-      this.state.camera.scale = fitScale;
-      this.state.camera.x = 0;
-      this.state.camera.y = 0;
-    } else {
-      // Camera follows selected unit on large maps
-      this.state.camera.scale = 0.8;
-      const selected = getSelectedUnit(this.state);
-      if (selected && !selected.isKnockedOut) {
-        const viewW = this.canvas.width / this.state.camera.scale;
-        const viewH = this.canvas.height / this.state.camera.scale;
-        const targetX = selected.pos.x - viewW / 2;
-        const targetY = selected.pos.y - viewH / 2;
-        // Clamp camera to arena bounds
-        const maxX = this.state.arenaWidth - viewW;
-        const maxY = this.state.arenaHeight - viewH;
-        const clampedX = Math.max(0, Math.min(maxX, targetX));
-        const clampedY = Math.max(0, Math.min(maxY, targetY));
-        // Smooth lerp
-        this.state.camera.x = lerp(this.state.camera.x, clampedX, 0.08);
-        this.state.camera.y = lerp(this.state.camera.y, clampedY, 0.08);
-      }
-    }
+    this.state.camera.scale = fitScale;
+    this.state.camera.x = 0;
+    this.state.camera.y = 0;
   }
 
   resize(width: number, height: number): void {
     this.canvas.width = width;
     this.canvas.height = height;
+    this.updateCamera();
   }
 
   getState(): GameState {
