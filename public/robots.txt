@@ -3,4 +3,4 @@ Allow: /
 Disallow: /_next/
 Disallow: /api/
 
-Sitemap: https://snowcraft.vercel.app/sitemap.xml
+Sitemap: https://snowcraft-omega.vercel.app/sitemap.xml
