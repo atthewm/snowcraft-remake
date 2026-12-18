@@ -8,7 +8,8 @@ const vt323 = VT323({ weight: '400', subsets: ['latin'], variable: '--font-vt323
 const pressStart = Press_Start_2P({ weight: '400', subsets: ['latin'], variable: '--font-press-start', display: 'swap' });
 
 export const metadata: Metadata = {
-  metadataBase: new URL('https://snowcraft.vercel.app'),
+  metadataBase: new URL('https://snowcraft-omega.vercel.app'),
+  alternates: { canonical: '/' },
   title: 'SnowCraft | Free Browser Snowball Fight Game',
   description: 'Play SnowCraft, a free 3v3 snowball fight game in your browser. A clean room fan remake of the 2001 classic by Nicholson NY. 10 levels, no download required.',
   manifest: '/manifest.json',
@@ -23,7 +24,7 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'SnowCraft | Free Browser Snowball Fight Game',
     description: 'Play SnowCraft, a free 3v3 snowball fight game in your browser. 10 levels of tactical snowball combat, no download required.',
-    url: 'https://snowcraft.vercel.app',
+    url: '/',
     type: 'website',
     siteName: 'SnowCraft',
     locale: 'en_US',
