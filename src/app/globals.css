@@ -74,3 +74,16 @@ input[type="range"]::-moz-range-thumb {
   cursor: pointer;
   border: none;
 }
+
+/* Inline button shadows cover Tailwind rings. Keep keyboard focus outside them. */
+button:focus-visible,
+input:focus-visible,
+canvas:focus-visible {
+  outline: 3px solid #123e67;
+  outline-offset: 4px;
+  transition-property: transform, filter;
+}
+
+canvas:focus-visible {
+  outline-offset: -4px;
+}

@@ -123,8 +123,8 @@ export function render(
 
   ctx.restore();
 
-  // Draw minimap for large arenas
-  if (cam.scale < 0.8) {
+  // A small scale alone does not mean the arena is cropped.
+  if (state.arenaWidth * cam.scale > canvasWidth || state.arenaHeight * cam.scale > canvasHeight) {
     drawMinimap(ctx, state, canvasWidth, canvasHeight);
   }
 }

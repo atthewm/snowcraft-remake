@@ -78,7 +78,7 @@ export default function TitleScreen({ onStart, onHowToPlay, onCredits, onLevelSe
       <div className="flex flex-col gap-3 z-10">
         <button
           onClick={() => onStart(difficulty)}
-          className="px-12 py-3 text-2xl font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+          className="px-12 py-3 text-2xl font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95"
           style={{
             backgroundColor: '#e74c3c',
             boxShadow: '0 4px 0 #c0392b, 0 6px 20px rgba(0,0,0,0.15)',
@@ -89,7 +89,7 @@ export default function TitleScreen({ onStart, onHowToPlay, onCredits, onLevelSe
         <div className="flex gap-3">
           <button
             onClick={onLevelSelect}
-            className="flex-1 px-4 py-3 text-lg font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+            className="flex-1 px-4 py-3 text-lg font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95"
             style={{
               backgroundColor: '#9b59b6',
               boxShadow: '0 4px 0 #8e44ad, 0 6px 20px rgba(0,0,0,0.15)',
@@ -99,7 +99,7 @@ export default function TitleScreen({ onStart, onHowToPlay, onCredits, onLevelSe
           </button>
           <button
             onClick={onLeaderboard}
-            className="flex-1 px-4 py-3 text-lg font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+            className="flex-1 px-4 py-3 text-lg font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95"
             style={{
               backgroundColor: '#f39c12',
               boxShadow: '0 4px 0 #e67e22, 0 6px 20px rgba(0,0,0,0.15)',
@@ -110,7 +110,7 @@ export default function TitleScreen({ onStart, onHowToPlay, onCredits, onLevelSe
         </div>
         <button
           onClick={onHowToPlay}
-          className="px-12 py-3 text-2xl font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+          className="px-12 py-3 text-2xl font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95"
           style={{
             backgroundColor: '#3498db',
             boxShadow: '0 4px 0 #2980b9, 0 6px 20px rgba(0,0,0,0.15)',
@@ -120,7 +120,7 @@ export default function TitleScreen({ onStart, onHowToPlay, onCredits, onLevelSe
         </button>
         <button
           onClick={onCredits}
-          className="px-12 py-3 text-2xl font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95 focus:outline-none focus:ring-2 focus:ring-yellow-400"
+          className="px-12 py-3 text-2xl font-bold text-white rounded-lg transition-all duration-150 hover:scale-105 active:scale-95"
           style={{
             backgroundColor: '#95a5a6',
             boxShadow: '0 4px 0 #7f8c8d, 0 6px 20px rgba(0,0,0,0.15)',

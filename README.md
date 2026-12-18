@@ -99,7 +99,7 @@ You can also embed via iframe using the standalone route:
 
 - Fills its parent container and responds to resizing
 - Recomputes canvas scale while maintaining aspect ratio
-- Only captures Tab, Escape, and Space keyboard events (does not steal global shortcuts)
+- Game shortcuts only apply while the battlefield has focus. Tab and Shift+Tab move focus normally.
 - Works inside resizable windows
 
 ## Gameplay
@@ -108,7 +108,7 @@ You can also embed via iframe using the standalone route:
 - **Left-click** a red unit to select it
 - **Right-click** to move the selected unit within its movement range
 - **Left-click and hold** to charge a throw, release to fire a snowball
-- **Tab** to cycle through your units
+- **N** to cycle through your units while the field has focus
 - **Escape** to pause
 
 ### Objective
